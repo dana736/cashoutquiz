@@ -137,9 +137,55 @@ $('challenge-value').textContent='For $27, get a focused plan to fix the gaps th
 const cta=deltaHigh!==null&&deltaHigh>0?'Join The Cash Out Challenge NOW To Unlock The Potential '+deltaLabel+' In Value For Only $27!':'Join The Cash Out Challenge NOW To Start Unlocking Your Business’s Potential Value For Only $27!';
 $('book').textContent=cta;
  // Enhance copy asynchronously; the original valuation and fallback report remain immediately available.
+ // Capture a report snapshot without changing the displayed valuations or copy.
+ valuationSyncDraft={
+  quiz_answers:Object.fromEntries(keys.map(k=>[k,choices[k][a[k]]])),
+  cash_out_score:pct,
+  estimated_value_today:range(low,high),
+  estimated_value_today_low:Math.round(low),estimated_value_today_high:Math.round(high),
+  potential_value_after_improvements:fHigh===null?'Requires profit improvement':range(fLow,fHigh),
+  potential_value_low:fLow===null?null:Math.round(fLow),potential_value_high:fHigh===null?null:Math.round(fHigh),
+  potential_value_add:fHigh===null?'Build Profitable Value First':deltaLabel,
+  potential_value_add_low:deltaLow,potential_value_add_high:deltaHigh,
+  exit_readiness_stage:$('stage').textContent,
+  projected_terms_today:termsNow.cash,projected_timeline_today:termsNow.time,
+  projected_terms_improved:termsFuture.cash,projected_timeline_improved:termsFuture.time,
+  current_terms_title:termsNow.title,improved_terms_title:termsFuture.title,
+  top_gaps:gaps.slice(0,3).map(x=>x.key)
+ };
  enhanceRecommendations(a, gaps.slice(0,3).map(x=>x.key), pct);
 try{sessionStorage.setItem('cashoutQuiz',JSON.stringify(a));}catch(e){} }
 /* AI copy is optional. Never place an OpenAI API key in this public HTML. */
+/* Valuation-to-Zapier sync: the webhook remains in a private Netlify environment variable. */
+let valuationSyncDraft=null,valuationLead=null,valuationSyncInFlight=false;
+function getValuationIdentity(){
+ const email=valuationLead&&String(valuationLead.email||'').trim().toLowerCase();
+ const savedAt=valuationLead&&Number(valuationLead.saved_at);
+ return email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&Number.isFinite(savedAt)&&savedAt>0
+  ?{email,saved_at:savedAt,submission_id:'cashout-'+savedAt+'-'+email}:null;
+}
+async function sendValuationOnce(){
+ if(valuationSyncInFlight||!valuationSyncDraft)return;
+ const id=getValuationIdentity();if(!id)return; // Never send an unmatchable Close update.
+ const key='cashout_valuation_zap_sent_v1_'+id.submission_id;
+ try{if(localStorage.getItem(key)==='1')return;}catch(e){}
+ valuationSyncInFlight=true;
+ try{
+  const recommendations=Array.from($('issues').querySelectorAll('h3')).map((h,i)=>({
+   title:h.textContent,text:($('issues').querySelectorAll('p')[i]||{}).textContent||''
+  }));
+  const payload={...id,...valuationSyncDraft,
+   personalized_recommendations:recommendations,
+   next_best_move:$('challenge-value').textContent,
+   quick_win_action_plan:Array.from($('challenge-actions').querySelectorAll('p')).map(p=>p.textContent),
+   generated_at:new Date().toISOString(),source:'Cash Out Valuation'};
+  const response=await fetch('/.netlify/functions/cashout-valuation-webhook',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!response.ok)throw Error('Valuation sync unsuccessful');
+  try{localStorage.setItem(key,'1');}catch(e){}
+ }catch(e){console.warn('Cash Out valuation sync not completed:',e.message);}
+ finally{valuationSyncInFlight=false;}
+}
 let recommendationRequest=0;
 async function enhanceRecommendations(a,focus,pct){
  const request=++recommendationRequest;
@@ -161,7 +207,10 @@ async function enhanceRecommendations(a,focus,pct){
   });
   if(typeof result.nextBestMove==='string'&&result.nextBestMove.length>=25&&result.nextBestMove.length<=450)
    $('challenge-value').textContent=result.nextBestMove;
- }catch(e){/* Keep the tailored, on-page recommendations when offline or unconfigured. */}
+  await sendValuationOnce();
+ }catch(e){/* Keep the tailored, on-page recommendations when offline or unconfigured. */
+  if(request===recommendationRequest)await sendValuationOnce();
+ }
 }
 const fields=$('fields');for(const key of keys){const div=document.createElement('div'),label=document.createElement('label'),sel=document.createElement('select');label.textContent=labels[key];label.htmlFor='q_'+key;sel.id='q_'+key;sel.name=key;sel.required=true;const empty=document.createElement('option');empty.value='';empty.textContent='Select an answer';sel.append(empty);choices[key].forEach((v,i)=>{const opt=document.createElement('option');opt.value=String(i);opt.textContent=v;sel.append(opt)});div.append(label,sel);fields.append(div)}
 $('manual').addEventListener('submit',e=>{e.preventDefault();const raw={};for(const k of keys)raw[k]=Number($('q_'+k).value);render(normalize(raw));window.scrollTo({top:0,behavior:'smooth'});});
@@ -169,7 +218,10 @@ function readUrl(){const q=new URLSearchParams(location.search);const data=q.get
 let initial=readUrl();if(keys.some(k=>!(k in initial))){try{initial={...normalize(JSON.parse(sessionStorage.getItem('cashoutQuiz')||'{}')),...initial}}catch(e){}}render(initial);
 /* A parent page can send: iframe.contentWindow.postMessage({type:'CASHOUT_QUIZ',answers:{business_type:0,...}},'https://YOUR-NETLIFY-DOMAIN.netlify.app') */
 try{if(window.parent!==window)window.parent.postMessage({type:'CASHOUT_READY'},'*')}catch(e){}
-window.addEventListener('message',event=>{if(CONFIG.allowedParentOrigins.length&&!CONFIG.allowedParentOrigins.includes(event.origin))return;if(!event.data||event.data.type!=='CASHOUT_QUIZ'||!event.data.answers)return;render(normalize(event.data.answers));});
+window.addEventListener('message',event=>{if(CONFIG.allowedParentOrigins.length&&!CONFIG.allowedParentOrigins.includes(event.origin))return;if(!event.data||event.data.type!=='CASHOUT_QUIZ'||!event.data.answers)return;
+ // Lead identity is sent only by the existing ClickFunnels parent, never placed in the URL.
+ valuationLead=event.data.lead||null;
+ render(normalize(event.data.answers));});
 
 /* Automatically resize the ClickFunnels iframe to the report's content. */
 (function(){
