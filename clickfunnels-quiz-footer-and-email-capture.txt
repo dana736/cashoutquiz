@@ -1,0 +1,159 @@
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var urlParams = new URLSearchParams(window.location.search);
+    var headlineText = urlParams.get('headline');
+    if (headlineText) {
+        var headlineElement = document.getElementById('dynamic-headline');
+        if (headlineElement) {
+            headlineElement.innerHTML = decodeURIComponent(headlineText.replace(/\+/g, " "));
+        }
+    }
+});
+</script>
+
+<script>
+/* Cash Out Formula — ClickFunnels Quiz Capture */
+(function () {
+  'use strict';
+
+  const KEY = 'cashout_quiz_answers_v1';
+
+  const FIELDS = [
+    'business_type',
+    'timeline',
+    'reason',
+    'concern',
+    'revenue',
+    'profit',
+    'owner',
+    'financials',
+    'systems'
+  ];
+
+  function capture() {
+    const steps = Array.from(
+      document.querySelectorAll('.surveyStep[data-survey-step]')
+    );
+
+    if (steps.length < 9) return false;
+
+    const answers = steps.slice(0, 9).map(step => {
+      const selected = step.querySelector(
+        '.surveyStepSelectedAnswer'
+      );
+      const label = selected?.querySelector(
+        '.surveyRadioOptionText'
+      );
+      return label?.textContent.trim() || null;
+    });
+
+    if (answers.some(answer => !answer)) return false;
+
+    const data = {
+      version: 2,
+      saved_at: Date.now(),
+      answers: {}
+    };
+
+    FIELDS.forEach((field, i) => {
+      data.answers[field] = answers[i];
+    });
+
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      console.warn('Cash Out quiz storage unavailable', error);
+      return false;
+    }
+  }
+
+  document.addEventListener('change', capture, true);
+  document.addEventListener('click', capture, true);
+  document.addEventListener('submit', capture, true);
+  window.addEventListener('pagehide', capture);
+
+  window.cashOutCaptureQuiz = capture;
+})();
+</script>
+
+<script>
+(function () {
+  function secureQuizForm() {
+    document.querySelectorAll('form').forEach(function(form) {
+      try {
+        var url = new URL(form.action, window.location.href);
+
+        if (
+          url.protocol === 'http:' &&
+          url.hostname === 'www.cashoutchallenge.com'
+        ) {
+          url.protocol = 'https:';
+          form.action = url.href;
+        }
+      } catch (e) {
+        console.warn('Could not inspect form URL:', e);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', secureQuizForm);
+
+  document.addEventListener('submit', function(event) {
+    secureQuizForm();
+  }, true);
+
+  secureQuizForm();
+})();
+</script>
+
+<script>
+(function () {
+  const KEY = 'cashout_quiz_answers_v1';
+
+  function saveQuizBackup() {
+    if (typeof window.cashOutCaptureQuiz === 'function') {
+      window.cashOutCaptureQuiz();
+    }
+
+    const saved = sessionStorage.getItem(KEY);
+
+    if (saved) {
+      try {
+        localStorage.setItem(KEY, saved);
+      } catch (error) {
+        console.warn('Quiz backup failed:', error);
+      }
+    }
+  }
+
+  document.addEventListener('click', saveQuizBackup, true);
+  document.addEventListener('submit', saveQuizBackup, true);
+  window.addEventListener('pagehide', saveQuizBackup);
+
+  saveQuizBackup();
+})();
+</script>
+<!-- Add to the ClickFunnels OPT-IN page footer tracking code (not the confirmation page).
+     This saves the same email your existing Zap already uses, without touching that Zap. -->
+<script>
+(function(){
+  'use strict';
+  var KEY='cashout_lead_email_v1';
+  function saveEmail(){
+    var el=document.querySelector('input[type="email"],input[name="email"],input[name="contact[email]"]');
+    var email=el&&String(el.value||'').trim().toLowerCase();
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
+    var value=JSON.stringify({email:email,saved_at:Date.now()});
+    try{sessionStorage.setItem(KEY,value);}catch(e){}
+    try{localStorage.setItem(KEY,value);}catch(e){}
+  }
+  document.addEventListener('input',saveEmail,true);
+  document.addEventListener('change',saveEmail,true);
+  document.addEventListener('click',saveEmail,true);
+  document.addEventListener('submit',saveEmail,true);
+  window.addEventListener('pagehide',saveEmail);
+})();
+</script>
+
+

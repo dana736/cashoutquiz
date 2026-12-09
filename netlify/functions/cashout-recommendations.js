@@ -5,7 +5,7 @@ exports.handler = async (event) => {
   try {
     if ((event.body || '').length > 12000) return {statusCode:413,headers,body:JSON.stringify({error:'Request too large'})};
     const input=JSON.parse(event.body||'{}');
-    const fields=['business_type','revenue','profit','years','timeline','reason','target','owner','financials','systems','team','concern'];
+    const fields=['business_type','revenue','profit','timeline','reason','owner','financials','systems','concern'];
     const focusAllowed=['financials','owner','systems','team'];
     if(!input.answers||fields.some(k=>typeof input.answers[k]!=='string'||input.answers[k].length>160)||!Array.isArray(input.focus)||input.focus.length!==3||input.focus.some(k=>!focusAllowed.includes(k))||new Set(input.focus).size!==3){
       return {statusCode:400,headers,body:JSON.stringify({error:'Invalid inputs'})};

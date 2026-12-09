@@ -1,0 +1,198 @@
+<!-- Replace the existing Cash Out valuation Custom JS/HTML element with this entire block. -->
+<div id="cashout-report-wrap" style="width:100%;max-width:1080px;margin:auto">
+  <p id="cashout-report-status" style="font:16px Arial,sans-serif;text-align:center;color:#344054">Preparing your personalized Cash Out valuation…</p>
+  <iframe id="cashout-report-frame" title="Your Cash Out Business Valuation" style="display:block;width:100%;height:600px;border:0;overflow:hidden" loading="eager" scrolling="no"></iframe>
+</div>
+<script>
+(function () {
+  'use strict';
+  const NETLIFY_URL = 'https://marvelous-paletas-25586c.netlify.app/';
+  const NETLIFY_ORIGIN = new URL(NETLIFY_URL).origin;
+  const KEY = 'cashout_quiz_answers_v1';
+  const frame = document.getElementById('cashout-report-frame');
+  const status = document.getElementById('cashout-report-status');
+  const options = {
+    business_type:['Professional Services/Agency','Home Services/Local Business','E-Commerce/Physical Products','Coaching/Consulting/Education','Software/SaaS/Technology','Manufacturing/Distribution','Other'],
+    revenue:['Under $250,000','$250,000–$499,999','$500,000–$999,999','$1M–$2.49M','$2.5M–$5M','Over $5M'],
+    profit:['Losing money / Breaking even','Under $100,000','$100,000–$249,999','$250,000–$499,999','$500,000–$999,999','$1M+'],
+    years:['Under 1 year','1–2 years','3–5 years', '6-10 years', 'Over 10 years'],
+    timeline:['Within 30–90 days','Within 3–6 months','Within 6–12 months','Within 1–3 years','Not sure, exploring my options'],
+    reason:['Retire / Enjoy more freedom','Cash out and pursue another opportunity','Burned out / Ready for something different','Received interest from a potential buyer','Maximize the value I\'ve built','Not sure yet'],
+    target:['Under $500,000','$500,000–$999,999','$1M–$2.49M','$2.5M–$5M','Over $5M','Not sure what it\'s worth'],
+    owner:['It couldn\'t operate without me','I handle most major decisions and operations','My team handles daily operations, but I\'m still involved','It runs mostly without me','It operates independently without my involvement'],
+    financials:['Disorganized / Need significant cleanup','Basic bookkeeping, but not fully accurate','Mostly accurate, with some improvements needed','Clean financial statements and tax returns','Professionally prepared and buyer-ready'],
+    systems:['Almost nothing is documented','A few basic procedures exist','Most important processes are documented','Nearly everything is documented and repeatable','Fully documented, automated, and team-managed'],
+    team:['It\'s mostly just me','Small team, but I\'m the main manager','Team handles operations with my oversight','Strong managers run most of the business','Experienced leadership team runs independently'],
+    concern:['I don\'t know what it\'s actually worth','I\'m afraid buyers won\'t pay what I want','My financials and operations aren\'t ready','The business depends too heavily on me','I don\'t know how to find buyers or negotiate','I don\'t know where to start']
+  };
+  function clean(s) {
+    return String(s || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014\u2212]/g, '-').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function indexFor(field, raw) {
+    const v = clean(raw);
+    if (!v) return -1;
+    const choices = options[field];
+    let n = choices.findIndex(x => clean(x) === v);
+    if (n >= 0) return n;
+    if (field === 'business_type') {
+      if (/professional services|agency/.test(v)) return 0;
+      if (/home services|local business/.test(v)) return 1;
+      if (/e commerce|physical products/.test(v)) return 2;
+      if (/coaching|consulting|education/.test(v)) return 3;
+      if (/software|saas|technology/.test(v)) return 4;
+      if (/manufacturing|distribution/.test(v)) return 5;
+      if (/not sure|other/.test(v)) return 6;
+    }
+    if (field === 'years') {
+      if (/under 1|less than 1/.test(v)) return 0;
+      if (/1 to 2|1 2 years?/.test(v)) return 1;
+      if (/3 to 5|3 5 years?/.test(v)) return 2;
+      // "Over 5 years" cannot safely distinguish 6–10 from 10+.
+    }
+    if (field === 'revenue') {
+      // "Revenue Over $1million/year" is broader than the available ranges.
+      if (/under 250|less than 250|under 50|less than 50/.test(v)) return 0;
+      if (/250.*499/.test(v)) return 1;
+      if (/500.*999/.test(v)) return 2;
+      if (/1m.*2 49|1 million.*2/.test(v)) return 3;
+      if (/2 5m.*5m|2 5 million.*5/.test(v)) return 4;
+      if (/over 5m|over 5 million/.test(v)) return 5;
+    }
+    if (field === 'profit') {
+      if (/losing|breaking even|break even/.test(v)) return 0;
+      if (/under 100/.test(v)) return 1;
+      if (/100.*249/.test(v)) return 2;
+      if (/250.*499/.test(v)) return 3;
+      if (/500.*999/.test(v)) return 4;
+      if (/1m|1 million/.test(v)) return 5;
+    }
+    if (field === 'timeline') {
+      if (/30.*90/.test(v)) return 0;
+      if (/3.*6 month/.test(v)) return 1;
+      if (/6.*12 month/.test(v)) return 2;
+      if (/1.*3 year/.test(v)) return 3;
+      if (/not sure|explor/.test(v)) return 4;
+    }
+    if (field === 'reason') {
+      if (/retir|freedom/.test(v)) return 0;
+      if (/opportunit/.test(v)) return 1;
+      if (/burn|different/.test(v)) return 2;
+      if (/buyer|interest/.test(v)) return 3;
+      if (/maximiz|value/.test(v)) return 4;
+      if (/not sure/.test(v)) return 5;
+    }
+    if (field === 'target') {
+      if (/under 500/.test(v)) return 0;
+      if (/500.*999/.test(v)) return 1;
+      if (/1m.*2 49|1 million.*2/.test(v)) return 2;
+      if (/2 5m.*5m/.test(v)) return 3;
+      if (/over 5m|over 5 million/.test(v)) return 4;
+      if (/not sure/.test(v)) return 5;
+    }
+    if (field === 'owner') {
+      if (/couldn t operate|cannot operate|can t operate/.test(v)) return 0;
+      if (/most.*decision|most.*operation/.test(v)) return 1;
+      if (/team.*daily|team.*operation/.test(v)) return 2;
+      if (/mostly without me/.test(v)) return 3;
+      if (/independent|without my involvement/.test(v)) return 4;
+    }
+    if (field === 'financials') {
+      if (/disorganiz|cleanup/.test(v)) return 0;
+      if (/basic bookkeep/.test(v)) return 1;
+      if (/mostly accurate/.test(v)) return 2;
+      if (/clean financial|tax returns/.test(v)) return 3;
+      if (/professionally prepared|buyer ready/.test(v)) return 4;
+    }
+    if (field === 'systems') {
+      if (/almost nothing|none documented/.test(v)) return 0;
+      if (/few.*procedur/.test(v)) return 1;
+      if (/most.*document/.test(v)) return 2;
+      if (/nearly everything/.test(v)) return 3;
+      if (/fully documented|automated/.test(v)) return 4;
+    }
+    if (field === 'team') {
+      if (/mostly just me|mostly me/.test(v)) return 0;
+      if (/small team/.test(v)) return 1;
+      if (/team.*operation/.test(v)) return 2;
+      if (/strong manager/.test(v)) return 3;
+      if (/leadership.*independent/.test(v)) return 4;
+    }
+    if (field === 'concern') {
+      if (/don t know.*worth|what.*worth/.test(v)) return 0;
+      if (/buyers.*pay|won t pay/.test(v)) return 1;
+      if (/not ready|aren t ready|financials.*operations/.test(v)) return 2;
+      if (/depend.*me|owner dependen/.test(v)) return 3;
+      if (/find buyers|negotiat/.test(v)) return 4;
+      if (/where to start/.test(v)) return 5;
+    }
+    return -1;
+  }
+  let data = null;
+  for (const storage of [sessionStorage, localStorage]) {
+    try {
+      const candidate = JSON.parse(storage.getItem(KEY) || 'null');
+      if (candidate && candidate.answers && typeof candidate.answers === 'object' &&
+          Number.isFinite(candidate.saved_at) && Date.now() - candidate.saved_at < 3600000 &&
+          candidate.saved_at <= Date.now() + 60000) {
+        data = candidate;
+        break;
+      }
+    } catch (e) { /* Ignore unavailable storage. */ }
+  }
+  const mapped = {};
+  const unmatched = [];
+  if (data) {
+    ['business_type','timeline','reason','concern','revenue','profit','owner','financials','systems'].forEach(field => {
+      const index = indexFor(field, data.answers[field]);
+      if (index >= 0) mapped[field] = index;
+      else unmatched.push(field);
+    });
+  }
+  const REQUIRED_FIELDS = ['business_type','timeline','reason','concern','revenue','profit','owner','financials','systems'];
+  const count = REQUIRED_FIELDS.filter(field => field in mapped).length;
+  if (!data) {
+    status.textContent = '';
+  } else if (unmatched.length) {
+    status.textContent = 'We matched ' + count + ' of 9 quiz answers. Please complete or correct the remaining fields in the report.';
+  } else {
+    status.textContent = 'Loading your personalized valuation…';
+  }
+  // Optional matching identity for the existing Close lead. No change to quiz mapping.
+  function getLeadEmail() {
+    const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const candidates=[];
+    const params=new URLSearchParams(window.location.search);
+    ['email','contact[email]','contact_email','cf_email'].forEach(k=>candidates.push(params.get(k)));
+    ['input[type="email"]','input[name="email"]','input[name="contact[email]"]','input[name="contact_email"]'].forEach(selector=>{
+      const el=document.querySelector(selector);if(el)candidates.push(el.value);
+    });
+    try {
+      const saved=JSON.parse(sessionStorage.getItem('cashout_lead_email_v1')||localStorage.getItem('cashout_lead_email_v1')||'null');
+      if(saved&&Date.now()-saved.saved_at<3600000)candidates.push(saved.email);
+    } catch(e) {}
+    return candidates.map(v=>String(v||'').trim().toLowerCase()).find(v=>emailPattern.test(v))||'';
+  }
+  const leadEmail=getLeadEmail();
+  frame.src = NETLIFY_URL;
+  function send() {
+    if (!data || !frame.contentWindow) return;
+    // Send every safely matched answer, even when one or more are unmatched.
+    // The Netlify report must support CASHOUT_QUIZ postMessage for prefilling.
+    frame.contentWindow.postMessage({type:'CASHOUT_QUIZ', answers:mapped, lead:{email:leadEmail,saved_at:data.saved_at}}, NETLIFY_ORIGIN);
+    if (count === 9) status.style.display = 'none';
+  }
+  frame.addEventListener('load', send);
+  window.addEventListener('message', function(event) {
+    if (event.origin !== NETLIFY_ORIGIN || event.source !== frame.contentWindow || !event.data) return;
+    if (event.data.type === 'CASHOUT_READY') send();
+    if (event.data.type === 'CASHOUT_HEIGHT') {
+      const height = Number(event.data.height);
+      if (Number.isFinite(height) && height > 200 && height < 30000) {
+        frame.style.height = Math.ceil(height + 16) + 'px';
+      }
+    }
+  });
+  // For troubleshooting, without exposing individual responses to the page console.
+  console.info('Cash Out valuation integration:', {savedAnswersFound:!!data, matched:count, unmatched:unmatched});
+})();
+</script>

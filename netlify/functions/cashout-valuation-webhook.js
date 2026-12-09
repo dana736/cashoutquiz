@@ -10,7 +10,7 @@ exports.handler=async function(event){
   const email=String(payload.email||'').trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return json(400,{error:'Valid lead email required'});
   if(!/^cashout-\d{10,}-/.test(String(payload.submission_id||'')))return json(400,{error:'Submission ID required'});
-  const expected=['business_type','revenue','profit','years','timeline','reason','target','owner','financials','systems','team','concern'];
+  const expected=['business_type','revenue','profit','timeline','reason','owner','financials','systems','concern'];
   if(!payload.quiz_answers||expected.some(k=>typeof payload.quiz_answers[k]!=='string'))return json(400,{error:'Complete quiz answers required'});
   if(!Number.isInteger(payload.cash_out_score)||payload.cash_out_score<0||payload.cash_out_score>100)return json(400,{error:'Invalid readiness score'});
   const webhook=process.env.ZAPIER_WEBHOOK_URL;

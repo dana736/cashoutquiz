@@ -1,0 +1,21 @@
+<!-- Add to the ClickFunnels OPT-IN page footer tracking code (not the confirmation page).
+     This saves the same email your existing Zap already uses, without touching that Zap. -->
+<script>
+(function(){
+  'use strict';
+  var KEY='cashout_lead_email_v1';
+  function saveEmail(){
+    var el=document.querySelector('input[type="email"],input[name="email"],input[name="contact[email]"]');
+    var email=el&&String(el.value||'').trim().toLowerCase();
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return;
+    var value=JSON.stringify({email:email,saved_at:Date.now()});
+    try{sessionStorage.setItem(KEY,value);}catch(e){}
+    try{localStorage.setItem(KEY,value);}catch(e){}
+  }
+  document.addEventListener('input',saveEmail,true);
+  document.addEventListener('change',saveEmail,true);
+  document.addEventListener('click',saveEmail,true);
+  document.addEventListener('submit',saveEmail,true);
+  window.addEventListener('pagehide',saveEmail);
+})();
+</script>
